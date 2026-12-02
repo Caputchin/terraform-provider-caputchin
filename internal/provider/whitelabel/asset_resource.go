@@ -230,14 +230,24 @@ func (r *assetResource) Read(ctx context.Context, req resource.ReadRequest, resp
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	status, err := r.client.PublicStatus(ctx, state.URL.ValueString())
+	gone, err := assetGone(ctx, r.client, state.URL.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddWarning("white-label-asset-check-failed", fmt.Sprintf("Couldn't check %s: %s. Keeping the asset in state.", state.URL.ValueString(), err))
 		return
 	}
-	if status == http.StatusNotFound || status == http.StatusGone {
+	if gone {
 		resp.State.RemoveResource(ctx)
 	}
+}
+
+// assetGone reports whether the public url answers 404 or 410. Any other
+// status is not proof the file is gone; a network failure is returned as err.
+func assetGone(ctx context.Context, c *client.Client, assetURL string) (bool, error) {
+	status, err := c.PublicStatus(ctx, assetURL)
+	if err != nil {
+		return false, err
+	}
+	return status == http.StatusNotFound || status == http.StatusGone, nil
 }
 
 // Update is never reached with a real change (every argument forces a new

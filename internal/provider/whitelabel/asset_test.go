@@ -9,8 +9,10 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/caputchin/terraform-provider-caputchin/internal/provider/client"
@@ -211,5 +213,80 @@ func TestCustomizationRead_DecodesMarketplaceAndCustom(t *testing.T) {
 	}
 	if m.RunArtifact.IsNull() || m.RunArtifact.ValueString() != `{"version_hash":"abc","self_check_ok":true}` {
 		t.Errorf("run_artifact = %v", m.RunArtifact)
+	}
+}
+
+// Read drops the asset from state only when the public url proves the file
+// is gone (404 / 410); any other status keeps it, and a network failure is an
+// error the Read turns into a warning while keeping state.
+func TestAssetGone(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/ok.png":
+			w.WriteHeader(http.StatusOK)
+		case "/missing.png":
+			w.WriteHeader(http.StatusNotFound)
+		case "/gone.png":
+			w.WriteHeader(http.StatusGone)
+		case "/forbidden.png":
+			w.WriteHeader(http.StatusForbidden)
+		default:
+			w.WriteHeader(http.StatusInternalServerError)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	c := client.NewClient("https://api.invalid", "cpt_pat_test", "test")
+
+	cases := []struct {
+		path string
+		gone bool
+	}{
+		{"/ok.png", false},
+		{"/missing.png", true},
+		{"/gone.png", true},
+		{"/forbidden.png", false},
+		{"/error.png", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.path, func(t *testing.T) {
+			got, err := assetGone(context.Background(), c, srv.URL+tc.path)
+			if err != nil {
+				t.Fatalf("assetGone: %v", err)
+			}
+			if got != tc.gone {
+				t.Errorf("assetGone = %v, want %v", got, tc.gone)
+			}
+		})
+	}
+
+	closed := httptest.NewServer(http.NotFoundHandler())
+	closedURL := closed.URL + "/logo.png"
+	closed.Close()
+	if gone, err := assetGone(context.Background(), c, closedURL); err == nil || gone {
+		t.Errorf("assetGone(unreachable) = %v, %v; want false and an error", gone, err)
+	}
+}
+
+// upload refuses before any request when it can't name the content type or
+// read the file.
+func TestAssetUpload_LocalErrors(t *testing.T) {
+	r := &assetResource{}
+	dir := t.TempDir()
+
+	var diags diag.Diagnostics
+	m := assetModel{FilePath: ts(filepath.Join(dir, "logo.bmp")), ContentType: types.StringNull()}
+	r.upload(context.Background(), &m, &diags)
+	if !diags.HasError() || diags.Errors()[0].Summary() != "white-label-asset-unknown-content-type" {
+		t.Errorf("unknown extension: got %v", diags)
+	}
+
+	diags = nil
+	m = assetModel{FilePath: ts(filepath.Join(dir, "missing.png")), ContentType: types.StringNull()}
+	r.upload(context.Background(), &m, &diags)
+	if !diags.HasError() || diags.Errors()[0].Summary() != "white-label-asset-read-file-failed" {
+		t.Errorf("missing file: got %v", diags)
+	}
+	if !m.URL.IsNull() {
+		t.Errorf("url set after a failed upload: %v", m.URL)
 	}
 }
