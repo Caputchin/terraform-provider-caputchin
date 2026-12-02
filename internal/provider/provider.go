@@ -116,6 +116,11 @@ func (p *caputchinProvider) DataSources(_ context.Context) []func() datasource.D
 		sites.NewDataSource,
 		sites.NewListDataSource,
 		sites.NewStatsDataSource,
+		sites.NewSiteProxyDashboardDataSource,
+		sites.NewTroopProxyDashboardDataSource,
+		sites.NewHostedVerificationSummaryDataSource,
+		sites.NewSessionGamesDataSource,
+		sites.NewSetupCheckDataSource,
 		account.NewDataSource,
 		seats.NewOccupantsDataSource,
 	}
