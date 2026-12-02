@@ -19,6 +19,10 @@ linters:
     - unparam
 
 linters-settings:
+  misspell:
+    # `alltime` is a stats range value of the management API, not a typo.
+    ignore-words:
+      - alltime
   goimports:
     local-prefixes: github.com/caputchin/terraform-provider-caputchin
   revive:
