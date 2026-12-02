@@ -14,6 +14,8 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"net/textproto"
+	"sort"
 	"strings"
 	"time"
 )
@@ -94,10 +96,14 @@ func (c *Client) Delete(ctx context.Context, path string) error {
 }
 
 // MultipartFile is one file part of a multipart/form-data upload.
+// ContentType, when set, becomes the part's Content-Type (routes that check
+// the file's MIME type read it from there); empty sends
+// application/octet-stream.
 type MultipartFile struct {
-	FieldName string
-	Filename  string
-	Bytes     []byte
+	FieldName   string
+	Filename    string
+	ContentType string
+	Bytes       []byte
 }
 
 // PutMultipart issues a PUT request with multipart/form-data body and decodes
@@ -105,10 +111,32 @@ type MultipartFile struct {
 // the management endpoint accepts run.js + optional wasm/js modules as named
 // file parts.
 func (c *Client) PutMultipart(ctx context.Context, path string, parts []MultipartFile, out any) error {
+	return c.doMultipart(ctx, http.MethodPut, path, nil, parts, out)
+}
+
+// PostMultipart issues a POST request with a multipart/form-data body of text
+// fields plus file parts and decodes the JSON response. Used by the preset
+// asset upload resource, whose route reads axis / preset_name / field_key /
+// kind as form fields next to the `file` part.
+func (c *Client) PostMultipart(ctx context.Context, path string, fields map[string]string, parts []MultipartFile, out any) error {
+	return c.doMultipart(ctx, http.MethodPost, path, fields, parts, out)
+}
+
+func (c *Client) doMultipart(ctx context.Context, method, path string, fields map[string]string, parts []MultipartFile, out any) error {
 	var body bytes.Buffer
 	w := multipart.NewWriter(&body)
+	names := make([]string, 0, len(fields))
+	for k := range fields {
+		names = append(names, k)
+	}
+	sort.Strings(names)
+	for _, k := range names {
+		if err := w.WriteField(k, fields[k]); err != nil {
+			return fmt.Errorf("multipart write field: %w", err)
+		}
+	}
 	for _, p := range parts {
-		fw, err := w.CreateFormFile(p.FieldName, p.Filename)
+		fw, err := createFilePart(w, p)
 		if err != nil {
 			return fmt.Errorf("multipart create form file: %w", err)
 		}
@@ -120,7 +148,7 @@ func (c *Client) PutMultipart(ctx context.Context, path string, parts []Multipar
 		return fmt.Errorf("multipart close: %w", err)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, c.endpoint+path, &body)
+	req, err := http.NewRequestWithContext(ctx, method, c.endpoint+path, &body)
 	if err != nil {
 		return fmt.Errorf("build request: %w", err)
 	}
@@ -148,6 +176,40 @@ func (c *Client) PutMultipart(ctx context.Context, path string, parts []Multipar
 		return fmt.Errorf("decode response: %w", err)
 	}
 	return nil
+}
+
+// createFilePart is multipart.Writer.CreateFormFile with a caller-chosen
+// Content-Type (CreateFormFile always sends application/octet-stream).
+func createFilePart(w *multipart.Writer, p MultipartFile) (io.Writer, error) {
+	if p.ContentType == "" {
+		return w.CreateFormFile(p.FieldName, p.Filename)
+	}
+	h := make(textproto.MIMEHeader)
+	h.Set("Content-Disposition", fmt.Sprintf(`form-data; name="%s"; filename="%s"`, quoteEscaper.Replace(p.FieldName), quoteEscaper.Replace(p.Filename)))
+	h.Set("Content-Type", p.ContentType)
+	return w.CreatePart(h)
+}
+
+// quoteEscaper matches the escaping mime/multipart applies to form-data
+// names and filenames.
+var quoteEscaper = strings.NewReplacer("\\", "\\\\", `"`, "\\\"")
+
+// PublicStatus issues an unauthenticated HEAD request to an absolute URL
+// outside the management API (e.g. an uploaded asset's public URL) and
+// returns the status code. The management token is never sent.
+func (c *Client) PublicStatus(ctx context.Context, rawURL string) (int, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodHead, rawURL, nil)
+	if err != nil {
+		return 0, fmt.Errorf("build request: %w", err)
+	}
+	req.Header.Set("User-Agent", c.ua)
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return 0, fmt.Errorf("http call: %w", err)
+	}
+	defer resp.Body.Close()
+	_, _ = io.Copy(io.Discard, resp.Body)
+	return resp.StatusCode, nil
 }
 
 func (c *Client) do(ctx context.Context, method, path string, in, out any) error {

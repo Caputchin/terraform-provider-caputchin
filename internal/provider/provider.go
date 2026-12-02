@@ -106,6 +106,7 @@ func (p *caputchinProvider) Resources(_ context.Context) []func() resource.Resou
 		whitelabel.NewSchemaResource,
 		whitelabel.NewGameResource,
 		whitelabel.NewRunArtifactResource,
+		whitelabel.NewAssetResource,
 	}
 }
 
@@ -123,6 +124,7 @@ func (p *caputchinProvider) DataSources(_ context.Context) []func() datasource.D
 		sites.NewSetupCheckDataSource,
 		account.NewDataSource,
 		seats.NewOccupantsDataSource,
+		whitelabel.NewCustomizationDataSource,
 	}
 }
 

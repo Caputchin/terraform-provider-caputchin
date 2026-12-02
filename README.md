@@ -72,6 +72,7 @@ output "site_secret" {
 | Resource | `caputchin_troop` | Tenant boundary. Create / read / rename / delete shared troops |
 | Resource | `caputchin_site_key` | Site key with rotatable secret. `troop_id` is immutable (replace-on-change) |
 | Resource | `caputchin_site_config` | Per-site configuration (origin allowlist, PoW knobs, security filters, rate limit) |
+| Resource | `caputchin_white_label_asset` | Upload an image, audio or video file for a white-label or game preset field; returns its URL |
 | Data source | `caputchin_account` | Current account metadata. Account-PAT or session only |
 | Data source | `caputchin_troop` | Look up an existing troop without owning it |
 | Data source | `caputchin_site_key` | Look up an existing site key without owning it |
@@ -82,6 +83,7 @@ output "site_secret" {
 | Data source | `caputchin_site_session_games` | Games seen in a site key's sessions over the last year |
 | Data source | `caputchin_site_setup_check` | The "Test it now" check: widget loaded, challenge solved, server verified in the last 15 minutes. Account-PAT only |
 | Data source | `caputchin_seat_occupants` | Every seat occupant (user members and troop tokens) with their troops, perms and scope. Account-PAT only |
+| Data source | `caputchin_game_customization` | A game's full editor detail at a troop or site key: per axis bundled presets, effective schema and preset banks, plus install state |
 
 See [`docs/`](docs/) for the full schema reference (also rendered on the Terraform / OpenTofu Registry pages).
 
