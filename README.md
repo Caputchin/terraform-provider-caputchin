@@ -79,6 +79,7 @@ output "site_secret" {
 | Data source | `caputchin_site_proxy_dashboard` | Proxy page-gate totals and time series for a site key over a date range |
 | Data source | `caputchin_troop_proxy_dashboard` | The same Proxy page-gate dashboard summed across a troop |
 | Data source | `caputchin_troop_hosted_verification_summary` | Whether any site key in a troop has hosted verification on |
+| Data source | `caputchin_site_session_games` | Games seen in a site key's sessions over the last year |
 | Data source | `caputchin_seat_occupants` | Every seat occupant (user members and troop tokens) with their troops, perms and scope. Account-PAT only |
 
 See [`docs/`](docs/) for the full schema reference (also rendered on the Terraform / OpenTofu Registry pages).
