@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.0](https://github.com/Caputchin/terraform-provider-caputchin/compare/v1.3.0...v1.4.0) (2026-12-02)
+
+
+### Features
+
+* **whitelabel:** add caputchin_white_label_asset and caputchin_game_customization ([61602b9](https://github.com/Caputchin/terraform-provider-caputchin/commit/61602b95e69e8d912a0f7154c120c2f25f1c565b))
+* **whitelabel:** add caputchin_white_label_asset and caputchin_game_customization ([146cd14](https://github.com/Caputchin/terraform-provider-caputchin/commit/146cd14d047d671e93aa532307c3ba48da68a12e))
+
 ## [1.3.0](https://github.com/Caputchin/terraform-provider-caputchin/compare/v1.2.0...v1.3.0) (2026-12-02)
 
 
