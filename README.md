@@ -76,6 +76,7 @@ output "site_secret" {
 | Data source | `caputchin_troop` | Look up an existing troop without owning it |
 | Data source | `caputchin_site_key` | Look up an existing site key without owning it |
 | Data source | `caputchin_site_stats` | Lifetime counters for a site key |
+| Data source | `caputchin_seat_occupants` | Every seat occupant (user members and troop tokens) with their troops, perms and scope. Account-PAT only |
 
 See [`docs/`](docs/) for the full schema reference (also rendered on the Terraform / OpenTofu Registry pages).
 
