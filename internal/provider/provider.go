@@ -16,6 +16,7 @@ import (
 
 	"github.com/caputchin/terraform-provider-caputchin/internal/provider/account"
 	"github.com/caputchin/terraform-provider-caputchin/internal/provider/client"
+	"github.com/caputchin/terraform-provider-caputchin/internal/provider/seats"
 	"github.com/caputchin/terraform-provider-caputchin/internal/provider/sites"
 	"github.com/caputchin/terraform-provider-caputchin/internal/provider/tokens"
 	"github.com/caputchin/terraform-provider-caputchin/internal/provider/troops"
@@ -116,6 +117,7 @@ func (p *caputchinProvider) DataSources(_ context.Context) []func() datasource.D
 		sites.NewListDataSource,
 		sites.NewStatsDataSource,
 		account.NewDataSource,
+		seats.NewOccupantsDataSource,
 	}
 }
 
