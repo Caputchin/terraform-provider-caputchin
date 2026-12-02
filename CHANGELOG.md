@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.3.0](https://github.com/Caputchin/terraform-provider-caputchin/compare/v1.2.0...v1.3.0) (2026-12-02)
+
+
+### Features
+
+* data sources for the proxy dashboards, HV summary, session games and setup check ([2ca1f9e](https://github.com/Caputchin/terraform-provider-caputchin/commit/2ca1f9e9cc59e41a7efbde5520e667ffbe10751f))
+* **site:** add caputchin_site_proxy_dashboard and caputchin_troop_proxy_dashboard data sources ([97d5c90](https://github.com/Caputchin/terraform-provider-caputchin/commit/97d5c9086cd49a8a0f9c2a7152e33e473bb19e96))
+* **site:** add caputchin_site_session_games data source ([e35245a](https://github.com/Caputchin/terraform-provider-caputchin/commit/e35245a7ee4578db4ce811604a742fcabd145877))
+* **site:** add caputchin_site_setup_check data source ([58baddc](https://github.com/Caputchin/terraform-provider-caputchin/commit/58baddce1222864b66dfe0302adb5e361ae14e45))
+* **troop:** add caputchin_troop_hosted_verification_summary data source ([2e30918](https://github.com/Caputchin/terraform-provider-caputchin/commit/2e30918af3db1fc98cfa22a73b5396b90134eb40))
+
+
+### Bug Fixes
+
+* **site:** read the lookup argument by path in caputchin_site_key and caputchin_site_stats ([2ef2724](https://github.com/Caputchin/terraform-provider-caputchin/commit/2ef272414b0cb4abd05ceab2160a7b4111d05cde))
+
 ## [1.2.0](https://github.com/Caputchin/terraform-provider-caputchin/compare/v1.1.0...v1.2.0) (2026-12-02)
 
 
