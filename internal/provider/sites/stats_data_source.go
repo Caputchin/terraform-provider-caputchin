@@ -9,6 +9,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/caputchin/terraform-provider-caputchin/internal/provider/client"
@@ -105,16 +106,16 @@ func (d *statsDataSource) Configure(_ context.Context, req datasource.ConfigureR
 }
 
 func (d *statsDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
-	var cfg struct {
-		SiteID types.String `tfsdk:"site_id"`
-	}
-	resp.Diagnostics.Append(req.Config.Get(ctx, &cfg)...)
+	// Read the one argument by path: Config.Get into a struct without the
+	// computed attributes fails with a value conversion error.
+	var siteID types.String
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("site_id"), &siteID)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	var stats apiSiteStats
-	if err := d.client.Get(ctx, "/v1/management/sites/"+cfg.SiteID.ValueString()+"/stats", &stats); err != nil {
+	if err := d.client.Get(ctx, "/v1/management/sites/"+siteID.ValueString()+"/stats", &stats); err != nil {
 		resp.Diagnostics.AddError("site-stats-read-failed", err.Error())
 		return
 	}

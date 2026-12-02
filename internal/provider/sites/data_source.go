@@ -9,6 +9,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/caputchin/terraform-provider-caputchin/internal/provider/client"
@@ -60,16 +61,16 @@ func (d *siteDataSource) Configure(_ context.Context, req datasource.ConfigureRe
 func (d *siteDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
 	// The data source intentionally omits a `secret` attribute (see Schema),
 	// so we project the wire shape into a struct without the Secret column.
-	var cfg struct {
-		ID types.String `tfsdk:"id"`
-	}
-	resp.Diagnostics.Append(req.Config.Get(ctx, &cfg)...)
+	// Read the one argument by path: Config.Get into a struct without the
+	// computed attributes fails with a value conversion error.
+	var id types.String
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("id"), &id)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	var env siteEnvelope
-	if err := d.client.Get(ctx, "/v1/management/sites/"+cfg.ID.ValueString(), &env); err != nil {
+	if err := d.client.Get(ctx, "/v1/management/sites/"+id.ValueString(), &env); err != nil {
 		resp.Diagnostics.AddError("site-read-failed", err.Error())
 		return
 	}
