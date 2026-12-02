@@ -23,9 +23,13 @@ package whitelabel_test
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/json"
 	"fmt"
+	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
@@ -296,4 +300,134 @@ func testAccCheckCustomizedGameDestroy(s *terraform.State) error {
 		}
 	}
 	return nil
+}
+
+// TestAccWhiteLabelAsset uploads a game asset on the configuration axis
+// (Solo+), references its url in a preset and reads the game's editor detail
+// through caputchin_game_customization. The second step drops the url from
+// the preset: the platform reaps the unreferenced upload, so the refresh
+// after apply finds it gone and plans a new upload (non-empty plan).
+func TestAccWhiteLabelAsset(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "mark.png")
+	// 1x1 transparent PNG.
+	png, _ := base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==")
+	if err := os.WriteFile(file, png, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: protoV6ProviderFactories,
+		CheckDestroy:             testAccCheckPresetDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAssetConfig(file, true),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttrSet("caputchin_white_label_asset.test", "url"),
+					resource.TestCheckResourceAttrSet("caputchin_white_label_asset.test", "object_key"),
+					resource.TestCheckResourceAttrPair("caputchin_white_label_asset.test", "id", "caputchin_white_label_asset.test", "object_key"),
+					testAccCheckAssetServed("caputchin_white_label_asset.test", http.StatusOK),
+					resource.TestCheckResourceAttr("data.caputchin_game_customization.test", "is_marketplace", "false"),
+					resource.TestCheckResourceAttr("data.caputchin_game_customization.test", "affected_site_count", "0"),
+					resource.TestCheckNoResourceAttr("data.caputchin_game_customization.test", "manifest_url"),
+					resource.TestCheckNoResourceAttr("data.caputchin_game_customization.test", "run_artifact"),
+					testAccCheckCustomizationHasPreset("data.caputchin_game_customization.test", "caputchin_white_label_asset.test"),
+				),
+			},
+			{
+				Config:             testAccAssetConfig(file, false),
+				Check:              testAccCheckAssetServed("caputchin_white_label_asset.test", http.StatusNotFound),
+				ExpectNonEmptyPlan: true,
+			},
+		},
+	})
+}
+
+func testAccAssetConfig(file string, referenced bool) string {
+	values := `jsonencode({ difficulty = "easy" })`
+	if referenced {
+		values = `jsonencode({ difficulty = "easy", mark = caputchin_white_label_asset.test.url })`
+	}
+	return fmt.Sprintf(`
+resource "caputchin_troop" "test" { name = "tf-acc-override-asset" }
+
+resource "caputchin_customized_game" "test" {
+  troop_id = caputchin_troop.test.id
+  game_id  = %q
+}
+
+# A custom game keeps only the preset values its schema declares.
+resource "caputchin_custom_game_schema" "test" {
+  troop_id = caputchin_troop.test.id
+  game_id  = caputchin_customized_game.test.game_id
+  axis     = "configuration"
+  schema   = jsonencode({ difficulty = "string", mark = "image" })
+}
+
+resource "caputchin_white_label_asset" "test" {
+  troop_id    = caputchin_troop.test.id
+  game_id     = caputchin_customized_game.test.game_id
+  axis        = "configuration"
+  preset_name = "easy"
+  field_key   = "mark"
+  kind        = "image"
+  file_path   = %q
+}
+
+resource "caputchin_white_label_preset" "test" {
+  troop_id = caputchin_custom_game_schema.test.troop_id
+  game_id  = caputchin_customized_game.test.game_id
+  axis     = "configuration"
+  name     = "easy"
+  values   = %s
+}
+
+data "caputchin_game_customization" "test" {
+  troop_id   = caputchin_troop.test.id
+  game_id    = caputchin_customized_game.test.game_id
+  depends_on = [caputchin_white_label_preset.test]
+}
+`, accTestGame, file, values)
+}
+
+// testAccCheckAssetServed checks the uploaded file's public url answers want.
+func testAccCheckAssetServed(name string, want int) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[name]
+		if !ok {
+			return fmt.Errorf("%s not found in state", name)
+		}
+		got, err := accClient().PublicStatus(context.Background(), rs.Primary.Attributes["url"])
+		if err != nil {
+			return err
+		}
+		if got != want {
+			return fmt.Errorf("GET %s = %d, want %d", rs.Primary.Attributes["url"], got, want)
+		}
+		return nil
+	}
+}
+
+// testAccCheckCustomizationHasPreset checks the data source's troop bank holds
+// the preset with the asset's url.
+func testAccCheckCustomizationHasPreset(ds, asset string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		d, ok := s.RootModule().Resources[ds]
+		if !ok {
+			return fmt.Errorf("%s not found in state", ds)
+		}
+		a, ok := s.RootModule().Resources[asset]
+		if !ok {
+			return fmt.Errorf("%s not found in state", asset)
+		}
+		var axes map[string]struct {
+			Troop map[string]map[string]any `json:"troop"`
+		}
+		if err := json.Unmarshal([]byte(d.Primary.Attributes["axes"]), &axes); err != nil {
+			return fmt.Errorf("axes not JSON: %w", err)
+		}
+		if got := axes["configuration"].Troop["easy"]["mark"]; got != a.Primary.Attributes["url"] {
+			return fmt.Errorf("configuration.troop.easy.mark = %v, want %s", got, a.Primary.Attributes["url"])
+		}
+		return nil
+	}
 }
