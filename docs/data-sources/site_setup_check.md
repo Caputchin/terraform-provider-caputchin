@@ -40,7 +40,7 @@ check "blog_verifies" {
 
 ### Read-Only
 
-- `challenge_solved` (Boolean) A session was solved in the window, or a token from an earlier solve was verified or refused at `/siteverify` in it.
-- `failure` (String) Why the first open step is open, or null while nothing has gone wrong: `challenge_blocked`, `rate_limited`, `game_too_fast`, `too_many_attempts`, `input_not_human`, `solve_rejected`, `siteverify_rejected` or `siteverify_missing`.
+- `challenge_solved` (Boolean) A session was solved in the window, or a token from an earlier solve reached `/siteverify` in it.
+- `failure` (String) Why the first open step is open, or null while nothing has gone wrong: `challenge_blocked`, `rate_limited`, `game_too_fast`, `too_many_attempts`, `input_not_human`, `solve_rejected`, `siteverify_rejected`, `siteverify_wrong_secret` or `siteverify_missing`.
 - `server_verified` (Boolean) A session was confirmed in the window by a `/siteverify` call from your server.
 - `widget_loaded` (Boolean) A session of this site key started, or was solved, verified or refused, in the window (the widget loaded on a page).
