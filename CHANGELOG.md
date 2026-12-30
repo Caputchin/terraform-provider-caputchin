@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.1](https://github.com/Caputchin/terraform-provider-caputchin/compare/v1.4.0...v1.4.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **site:** describe the wrong-secret result of the setup check ([0ab40f5](https://github.com/Caputchin/terraform-provider-caputchin/commit/0ab40f5a6458f23da67114163a825328d7e9e82d))
+* **site:** describe the wrong-secret result of the setup check ([612d90f](https://github.com/Caputchin/terraform-provider-caputchin/commit/612d90ff23ee632f52237936bf94cf4dcf0c9a58))
+
 ## [1.4.0](https://github.com/Caputchin/terraform-provider-caputchin/compare/v1.3.0...v1.4.0) (2026-12-02)
 
 
