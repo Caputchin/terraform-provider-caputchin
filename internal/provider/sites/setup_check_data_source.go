@@ -67,7 +67,7 @@ func (d *setupCheckDataSource) Schema(_ context.Context, _ datasource.SchemaRequ
 			},
 			"challenge_solved": schema.BoolAttribute{
 				Computed:    true,
-				Description: "A session was solved in the window, or a token from an earlier solve was verified or refused at `/siteverify` in it.",
+				Description: "A session was solved in the window, or a token from an earlier solve reached `/siteverify` in it.",
 			},
 			"server_verified": schema.BoolAttribute{
 				Computed:    true,
@@ -76,7 +76,7 @@ func (d *setupCheckDataSource) Schema(_ context.Context, _ datasource.SchemaRequ
 			"failure": schema.StringAttribute{
 				Computed: true,
 				Description: "Why the first open step is open, or null while nothing has gone wrong: `challenge_blocked`, `rate_limited`, " +
-					"`game_too_fast`, `too_many_attempts`, `input_not_human`, `solve_rejected`, `siteverify_rejected` or `siteverify_missing`.",
+					"`game_too_fast`, `too_many_attempts`, `input_not_human`, `solve_rejected`, `siteverify_rejected`, `siteverify_wrong_secret` or `siteverify_missing`.",
 			},
 		},
 	}
